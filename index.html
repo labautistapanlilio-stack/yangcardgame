@@ -529,9 +529,19 @@ ping:t=>{tone(880,t,.12,'sine',.12);tone(1320,t+.08,.15,'sine',.1)},chime:t=>[66
 glitch:t=>{for(let k=0;k<6;k++)tone(400+Math.random()*1200,t+k*.04,.05,'square',.12)},whoosh:t=>noise(t,.35,.4,800),stack:t=>tone(120,t,.3,'sawtooth',.25,50),win:t=>[523,659,784,1046,784,1046,1318].forEach((f,k)=>tone(f,t+k*.12,.25,'square',.14))};
 const sfx=n=>{if(AC&&SFX[n])SFX[n](AC.currentTime)};
 const ROOT=[57,53,48,55],mf=m=>440*2**((m-69)/12);
-function step(t,i){const r=ROOT[(i>>4)&3],s=i&15;if(s%4===0)tone(mf(r-12),t,.35,'triangle',.9,0,bb);if(s%2===0)tone(mf(r+[0,7,12,16][(s>>1)&3]),t,.16,'square',.22,0,bb);
+function step(t,i){if(!BG_MODE)return mstep(t,i);const r=ROOT[(i>>4)&3],s=i&15;if(s%4===0)tone(mf(r-12),t,.35,'triangle',.9,0,bb);if(s%2===0)tone(mf(r+[0,7,12,16][(s>>1)&3]),t,.16,'square',.22,0,bb);
 if(Math.random()<.3)tone(mf(r+12+[0,3,5,7,10][Math.random()*5|0]),t,.28,'triangle',.5,0,bb);if(s%2)noise(t,.03,.06,7000)}
-function bgm(){if(!AC||bgmOn)return;bgmOn=true;bt=AC.currentTime+.2;setInterval(()=>{while(bt<AC.currentTime+.5){step(bt,bi++);bt+=.17}},150)}
+
+/* MENU music: slow, soft chiptune lullaby (same sound palette as the game music, but calm) */
+const M_ROOT=[57,53,48,55,57,53,55,48],M_MEL=[[76,72,69,72],[72,77,76,72],[79,76,72,76],[74,79,83,79],[81,76,72,76],[77,72,77,81],[79,74,71,74],[72,0,0,0]];
+function mstep(t,i){const b=(i>>4)&7,s=i&15,r=M_ROOT[b];if(s===0)tone(mf(r-12),t,1.3,'triangle',.8,0,bb);if(s===8)tone(mf(r-5),t,.7,'triangle',.45,0,bb);
+if(s%4===0){const n=M_MEL[b][s>>2];if(n)tone(mf(n),t,b===7?1.6:.62,'triangle',.55,0,bb)}
+if(s%4===2)tone(mf(r+[7,12,16,12][s>>2]),t,.22,'square',.07,0,bb)}
+addEventListener('unhandledrejection',e=>{const x=e.reason;if(x&&(x.name==='AbortError'||x==='tutabort'))e.preventDefault()});
+/* menu music (home, setup, lobby) is separate from in-game music */
+let BG_MODE=0;const inGameNow=()=>!!G&&!document.querySelector('#hm.on,#su.on,#nt.on');
+function bgm(){if(!AC||bgmOn)return;bgmOn=true;bt=AC.currentTime+.2;setInterval(()=>{const gm=inGameNow()?1:0;if(gm!==BG_MODE){BG_MODE=gm;bi=0;bt=Math.max(bt,AC.currentTime+.15)}
+while(bt<AC.currentTime+.5){step(bt,bi++);bt+=BG_MODE?.17:.3}},150)}
 /* ---------- cards ---------- */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function mkDeck(){const d=[];for(const c of COLORS){for(let n=1;n<=9;n++)for(let k=0;k<2;k++)d.push({id:uid++,c,t:'num',n});for(const s of['pixel','counter','stack2','point','dump','link'])d.push({id:uid++,c,t:s})}
@@ -1205,17 +1215,21 @@ let csLC=null,csLT=0;
 async function csList(force){if(!force&&csLC&&Date.now()-csLT<300000)return csLC;let arr;
 try{const r=await fetch(`https://api.github.com/repos/${CS.repo}/contents/${CS.dir}`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('api');arr=await r.json()}
 catch(e){const r=await fetch(`${CS.dir}/list.json`,{cache:'no-store'});if(!r.ok)throw e;arr=(await r.json()).map(f=>typeof f==='string'?{name:f,type:'file'}:f)}
-const out=[];arr.forEach(f=>{if(f.type&&f.type!=='file')return;const m=/^(.+)_([^_]+)\.(png|webp|gif|jpe?g)$/i.exec(f.name||'');if(!m)return;const n=m[1].replace(/[^\w \-]/g,'').trim().slice(0,12),c=m[2].toLowerCase().replace(/[^\w\-]/g,'').slice(0,24);if(!n||!c)return;
-out.push({n,c,file:f.name,sha:f.sha||f.name,url:f.download_url||`${CS.dir}/${encodeURIComponent(f.name)}`,k:`c:${n}~${c}`})});csLC=out;csLT=Date.now();return out}
+const out=[];arr.forEach(f=>{if(f.type&&f.type!=='file')return;const m=/^(.+)_([^_]+)\.(png|webp|gif|jpe?g)$/i.exec(f.name||'');if(!m)return;const n=m[1].replace(/[^\w \-]/g,'').trim().slice(0,12),cs=m[2].toLowerCase().split('+').map(x=>x.replace(/[^\w\-]/g,'').slice(0,24)).filter(Boolean),c=cs[0];if(!n||!c)return;
+out.push({n,c,cs,file:f.name,sha:f.sha||f.name,url:f.download_url||`${CS.dir}/${encodeURIComponent(f.name)}`,k:`c:${n}~${c}`})});csLC=out;csLT=Date.now();return out}
 async function csImg(it){const urls=[];if(/^https?:$/.test(location.protocol))urls.push(`${CS.dir}/${encodeURIComponent(it.file)}?v=${encodeURIComponent(it.sha)}`);urls.push(it.url);
 for(const u of urls){try{const r=await fetch(u);if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))continue;const bm=await createImageBitmap(await r.blob()),w=bm.width,h=bm.height,m=Math.max(w,h),sc=Math.min(1,128/m),S=Math.max(1,Math.round(m*sc)),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.imageSmoothingEnabled=sc<1;x.drawImage(bm,(S-w*sc)/2,(S-h*sc)/2,w*sc,h*sc);return c.toDataURL('image/png')}catch(e){}}throw new Error('img')}
-async function csAdd(it,byCode){const d=await csImg(it),old=CS.it.find(x=>x.k===it.k);if(old){old.d=d;old.s=it.sha;if(byCode)old.u=1}else CS.it.push({k:it.k,n:it.n,c:it.c,d,s:it.sha,u:byCode?1:0});SPR[it.k]=d;csSave()}
+async function csAdd(it,byCode){const d=await csImg(it),old=CS.it.find(x=>x.k===it.k);if(old){old.d=d;old.s=it.sha;old.cs=it.cs;if(byCode)old.u=1}else CS.it.push({k:it.k,n:it.n,c:it.c,cs:it.cs,d,s:it.sha,u:byCode?1:0});SPR[it.k]=d;csSave()}
 function csChanged(){try{wkRefresh()}catch(e){}if(typeof suRender==='function'&&$('#su').classList.contains('on')&&SU.step===2)suRender();else if($('#nt').classList.contains('on')&&(NT.s==='pick'||NT.s==='hpick'))ntRender(1)}
 async function csTry(raw){const code=String(raw||'').trim().toLowerCase();if(!code)return{msg:'Type a code first'};
 if(sha256(code)===ADMIN_HASH){if(CS.a){CS.a=0;const gone=CS.it.filter(x=>!x.u);CS.it=CS.it.filter(x=>x.u);gone.forEach(x=>delete SPR[x.k]);csSave();csChanged();return{ok:1,msg:'Admin mode off'}}
 CS.a=1;csSave();try{await csSync(true)}catch(e){return{ok:1,msg:'Admin mode on. Connect to the internet to load the custom sprites.'}}csChanged();return{ok:1,msg:'Admin mode on. All custom sprites are unlocked.'}}
+const rm=code.startsWith('rem-'),rk=code.slice(4);
+if(rm&&rk){if(CS.a)return{msg:'Admin mode is on. Turn it off first by typing the admin code again.'};let ls=null;try{ls=await csList()}catch(e){}
+const gone=CS.it.filter(o=>{const f=ls&&ls.find(x=>x.k===o.k);return((f&&f.cs)||o.cs||[o.c]).includes(rk)});
+if(gone.length){CS.it=CS.it.filter(o=>!gone.includes(o));gone.forEach(o=>delete SPR[o.k]);const fix=o=>{if(o&&gone.some(x=>x.k===o.spr))o.spr=SPN[0]};try{SU.pl.forEach(fix);fix(NT.me)}catch(e){}csSave();csChanged();return{ok:1,msg:'Removed: '+gone.map(o=>o.n).join(', ')}}}
 let list;try{list=await csList(true)}catch(e){return{msg:'Could not check the code. Connect to the internet and try again.'}}
-const hits=list.filter(f=>f.c===code);if(!hits.length)return{msg:'That code is not valid'};
+const hits=list.filter(f=>f.cs.includes(code));if(!hits.length)return{msg:rm?'Nothing to remove: no unlocked sprite uses that code':'That code is not valid'};
 try{for(const h of hits)await csAdd(h,1)}catch(e){return{msg:'Found the code but could not load the picture. Try again.'}}
 csChanged();return{ok:1,key:hits[0].k,msg:'Unlocked: '+hits.map(h=>h.n).join(', ')}}
 let csSyncing=0;
