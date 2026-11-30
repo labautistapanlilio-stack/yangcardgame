@@ -662,7 +662,7 @@ async function shuf(){if(NET.role==='host')NET.evs.push({k:'s'});const a=documen
 function build(tot,H){const A=tot-H,edges=[['b'],['b','t'],['b','l','t'],['b','l','t','r']][H-1],U={b:0,l:.25,t:.5,r:.75},hu=edges.map(e=>({u:U[e],edge:e,ai:0,hand:[]}));
 const gaps=hu.map((h,k)=>({s:h.u,L:(k+1<hu.length?hu[k+1].u:1)-h.u,n:0}));for(let k=0;k<A;k++){let b=gaps[0];gaps.forEach(g=>{if(g.L/(g.n+1)>b.L/(b.n+1))b=g});b.n++}
 const ai=[];gaps.forEach(g=>{for(let j=0;j<g.n;j++)ai.push({u:g.s+g.L*(j+1)/(g.n+1),ai:1,hand:[]})});
-const all=[...hu,...ai].sort((a,b)=>a.u-b.u);let hn=0,an=0;all.forEach((p,k)=>{if(p.ai){p.spr=CFG.ai[an];p.name=CFG.ai[an++]}else{const q=CFG.hu[hn++];p.spr=q.spr;p.name=q.name};p.col=AV[k%8];p.edge=p.edge||'b'});return all}
+const all=[...hu,...ai].sort((a,b)=>a.u-b.u);let hn=0,an=0;all.forEach((p,k)=>{if(p.ai){p.spr=CFG.ai[an];p.name=dn(CFG.ai[an++])}else{const q=CFG.hu[hn++];p.spr=q.spr;p.name=q.name};p.col=AV[k%8];p.edge=p.edge||'b'});return all}
 async function newGame(tot,H,df,tut){const pl=build(tot,H);if(NET.role==='host'&&NET.inGame)netSeat(pl);ui.h={};ui.fresh=[];ui.prompt=null;ui.pf=null;
 G={diff:df,t0:0,pm:0,players:pl,draw:mkDeck(),disc:[],dir:1,cur:0,color:null,pending:null,lastSp:null,links:[],over:null,note:'',msg:'',cp:false,tut:!!tut};G.hu=pl.map((p,k)=>k).filter(k=>!pl[k].ai&&!pl[k].rm);
 setTheme();const ed=G.hu.map(k=>pl[k].edge),hasT=ed.includes('t'),lr=ed.some(e=>e==='l'||e==='r'),t=$('#t'),tr=tut?'var(--tutR)':hasT?'var(--hh)':'40px';
@@ -727,6 +727,10 @@ const ADMIN_HASH='0e59584165bb8e9090ba48bce7cccc9f1d20ff4f3cadd474061eba862860a7
 const dn=k=>String(k).replace(/^c:/,'').replace(/~.*$/,''),SPA=()=>SPN.concat(CS.it.map(x=>x.k)),csSave=()=>{try{localStorage.setItem('yang_cs',JSON.stringify({a:CS.a,ts:CS.ts,it:CS.it}))}catch(e){}};
 try{const j=JSON.parse(localStorage.getItem('yang_cs')||'null');if(j&&Array.isArray(j.it)){CS.a=j.a?1:0;CS.ts=+j.ts||0;CS.it=j.it.filter(x=>x&&/^c:[\w \-]{1,12}~[\w\-]{1,24}$/.test(x.k)&&/^data:image\/(png|webp|gif|jpeg);base64,/.test(x.d))}}catch(e){}
 CS.it.forEach(x=>{SPR[x.k]=x.d});
+/* ===== added regular sprites: every picture in the add_reg folder, open to everyone like the originals ===== */
+const REG={dir:'add_reg',it:[],ts:0,base:SPN.map(n=>n.toLowerCase())},regKey=k=>/^c:[\w \-]{1,12}~add_reg$/.test(k),regSave=()=>{try{localStorage.setItem('yang_reg',JSON.stringify({ts:REG.ts,it:REG.it}))}catch(e){}};
+try{const j=JSON.parse(localStorage.getItem('yang_reg')||'null');if(j&&Array.isArray(j.it)){REG.ts=+j.ts||0;REG.it=j.it.filter(x=>x&&regKey(x.k)&&/^data:image\/png;base64,/.test(x.d))}}catch(e){}
+REG.it.forEach(x=>{SPR[x.k]=x.d;SPN.push(x.k)});
 
 const sp=n=>SPR[n]?`<img class="sp" alt="" src="${SPR[n]}">`:'';
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -967,7 +971,7 @@ function hostMsg(P,m){if(m.t==='pick'){const nm=esc(String(m.name||'').trim().sl
 if(NET.inGame&&G){const seatIn=n=>{if(P.dc||!G)return;const sts=G.players.map((p,k)=>k).filter(k=>G.players[k].rm&&G.players[k].gone);const k=sts.find(k=>G.players[k].spr===sp0)??sts[0];
 if(k==null){if(n<12)return setTimeout(()=>seatIn(n+1),1000);P.L.send({t:'kick',why:'No free seat in this game'});return}
 const old=NET.peers.find(x=>x.id===G.players[k].rm);if(old)NET.peers=NET.peers.filter(x=>x!==old);P.seat=k;P.ok=1;P.name=G.players[k].name;P.spr=G.players[k].spr;G.players[k].rm=P.id;G.players[k].gone=0;
-log(`${P.name} is back!`);if(!G.players.some(p=>p.rm&&p.gone)){$('#nrc').style.display='none';if(NT.recon){NT.recon=0;NT.bp=null;if(NT.offer){NT.offer=null}stopScan();ntEl.classList.remove('on');pause(false)}}P.ei=NET.evs.length;P.L.send({t:'start'});netSync();ntRender()};seatIn(0);return}
+log(`${P.name} is back!`);if(!G.players.some(p=>p.rm&&p.gone)){$('#nrc').style.display='none';if(NT.recon){NT.recon=0;NT.bp=null;if(NT.offer){NT.offer=null}stopScan();ntEl.classList.remove('on');pause(false)}}P.ei=NET.evs.length;sendRegImgs(P.L,G.players.map(p=>p.spr));P.L.send({t:'start'});netSync();ntRender()};seatIn(0);return}
 let s=sp0;if(taken().includes(s)&&P.spr!==s)s=SPN.find(n=>!taken().includes(n))||s;P.name=nm||dn(s);P.spr=s;P.ok=1;hostSendLobby();ntRender();return}
 if(!G||P.seat==null)return;
 if(m.t==='ans'){const e=NET.pend[P.seat];e&&e.k==='ask'&&e.id===m.id&&e.ans(m.v)}
@@ -992,8 +996,9 @@ if(e)s.pr=e.k==='ask'?{k:'ask',id:e.id,text:e.text,opts:e.opts,left:Math.max(0,M
 P.ei=NET.evs.length;return s}
 function netSync(){if(NET.sync||NET.role!=='host')return;NET.sync=1;setTimeout(()=>{NET.sync=0;if(!G)return;NET.peers.forEach(P=>{if(!P.dc&&P.seat!=null)P.L.send({t:'st',s:snap(P)})});if(NET.evs.length>400){const c=Math.min(...NET.peers.map(p=>p.ei||0),NET.evs.length);NET.evs.splice(0,c);NET.peers.forEach(p=>p.ei=(p.ei||0)-c)}},40)}
 function netSeat(pl){const rem=NET.peers.filter(p=>p.ok&&!p.dc);let j=0;pl.forEach((p,k)=>{if(p.ai&&j<rem.length){const P=rem[j++];p.ai=0;p.rm=P.id;p.name=P.name;p.spr=P.spr;P.seat=k;P.ei=0}})}
+function sendRegImgs(L,keys){keys.forEach(k=>{if(regKey(k)&&SPR[k])L.send({t:'img',k,d:SPR[k]})})}
 function hostStart(){const rem=NET.peers.filter(p=>p.ok&&!p.dc);if(rem.length<NET.R)return;CFG.hu=[{spr:NT.me.spr,name:esc(NT.me.name.trim()||dn(NT.me.spr))}];const used=[NT.me.spr,...rem.map(p=>p.spr)];
-CFG.ai=[...rem.map(p=>p.spr),...shuffle(SPN.filter(n=>!used.includes(n)))].slice(0,NET.tot-1);NET.evs=[];NET.pend={};NET.inGame=1;stopScan();$('#nt').classList.remove('on');rem.forEach(p=>{p.seat=null;p.ei=0;p.L.send({t:'start'})});newGame(NET.tot,1,NET.d)}
+CFG.ai=[...rem.map(p=>p.spr),...shuffle(SPN.filter(n=>!used.includes(n)))].slice(0,NET.tot-1);NET.evs=[];NET.pend={};NET.inGame=1;stopScan();$('#nt').classList.remove('on');rem.forEach(p=>{p.seat=null;p.ei=0;sendRegImgs(p.L,CFG.ai);p.L.send({t:'start'})});newGame(NET.tot,1,NET.d)}
 function hostBack(){$('#wp').classList.remove('on');NET.inGame=0;NET.pend={};G=null;ui.h={};ui.prompt=null;ui.pf=null;$('#nrc').style.display='none';NET.peers=NET.peers.filter(p=>!p.dc);NET.peers.forEach(p=>{p.seat=null});NT.s='lobby';NT.recon=0;$('#nt').classList.add('on');hostSendLobby();NET.peers.forEach(p=>p.L.send({t:'lobby',back:1,r:roster(),taken:taken(),R:NET.R,tot:NET.tot,d:NET.d}));ntRender()}
 function hostClose(){netGen++;stopScan();NET.peers.forEach(p=>{try{p.L.send({t:'kick',why:'The host closed the room'});setTimeout(()=>p.L.close(),300)}catch(e){}});NET.peers=[];try{NET.peer&&NET.peer.destroy()}catch(e){}NET.peer=null;NET.role=null;NET.inGame=0;NET.code='';NET.offer=null}
 /* ----- joiner side ----- */
@@ -1015,6 +1020,7 @@ if(AP.has(s.me)&&s.cur===s.me&&!s.cp&&G.players[s.me].hand.length===CP){const ke
 (s.ev||[]).forEach(t=>typeof t==='string'?MPFX(t):FX.q.push(t));render();fxRun()}
 function clientMsg(m){if(m.t==='lobby'){if(m.imgs)Object.keys(m.imgs).forEach(k=>{if(!SPR[k]&&/^c:[\w \-]{1,12}~[\w\-]{1,24}$/.test(k)&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(m.imgs[k]))SPR[k]=m.imgs[k]});NT.roster=m.r;NT.taken=m.taken;NT.cfg=m;if(m.back&&NET.playing){$('#wp').classList.remove('on');NET.playing=0;NET.laid=-1;G=null;ui.h={};ui.prompt=null;ui.pf=null;$('#pz').classList.remove('on');NT.s='cwait';$('#nt').classList.add('on')}
 if(NT.s==='pick'&&!NT.picked&&NT.taken.includes(NT.me.spr))NT.me.spr=SPN.find(n=>!NT.taken.includes(n))||NT.me.spr;if(NT.s==='pick'||NT.s==='cwait')ntRender()}
+else if(m.t==='img'){if(regKey(m.k)&&!SPR[m.k]&&typeof m.d==='string'&&m.d.length<60000&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(m.d))SPR[m.k]=m.d}
 else if(m.t==='start'){NET.playing=1;NET.laid=-1;G=null;ui.h={};ui.fresh=[];stopScan();$('#nt').classList.remove('on');$('#hm').classList.remove('on');$('#su').classList.remove('on');document.body.classList.add('cl')}
 else if(m.t==='st'){if(NET.playing)applySnap(m.s)}
 else if(m.t==='kick'){NT.s='msg';NT.msg=m.why||'You were removed from the room';NET.link&&NET.link.close();NET.playing=0;$('#nt').classList.add('on');ntRender()}}
@@ -1217,7 +1223,7 @@ try{const r=await fetch(`https://api.github.com/repos/${CS.repo}/contents/${CS.d
 catch(e){const r=await fetch(`${CS.dir}/list.json`,{cache:'no-store'});if(!r.ok)throw e;arr=(await r.json()).map(f=>typeof f==='string'?{name:f,type:'file'}:f)}
 const out=[];arr.forEach(f=>{if(f.type&&f.type!=='file')return;const m=/^(.+)_([^_]+)\.(png|webp|gif|jpe?g)$/i.exec(f.name||'');if(!m)return;const n=m[1].replace(/[^\w \-]/g,'').trim().slice(0,12),cs=m[2].toLowerCase().split('+').map(x=>x.replace(/[^\w\-]/g,'').slice(0,24)).filter(Boolean),c=cs[0];if(!n||!c)return;
 out.push({n,c,cs,file:f.name,sha:f.sha||f.name,url:f.download_url||`${CS.dir}/${encodeURIComponent(f.name)}`,k:`c:${n}~${c}`})});csLC=out;csLT=Date.now();return out}
-async function csImg(it){const urls=[];if(/^https?:$/.test(location.protocol))urls.push(`${CS.dir}/${encodeURIComponent(it.file)}?v=${encodeURIComponent(it.sha)}`);urls.push(it.url);
+async function csImg(it){const urls=[];if(/^https?:$/.test(location.protocol))urls.push(`${it.dir||CS.dir}/${encodeURIComponent(it.file)}?v=${encodeURIComponent(it.sha)}`);urls.push(it.url);
 for(const u of urls){try{const r=await fetch(u);if(!r.ok||!/^image\//.test(r.headers.get('content-type')||''))continue;const bm=await createImageBitmap(await r.blob()),w=bm.width,h=bm.height,m=Math.max(w,h),sc=Math.min(1,128/m),S=Math.max(1,Math.round(m*sc)),c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');x.imageSmoothingEnabled=sc<1;x.drawImage(bm,(S-w*sc)/2,(S-h*sc)/2,w*sc,h*sc);return c.toDataURL('image/png')}catch(e){}}throw new Error('img')}
 async function csAdd(it,byCode){const d=await csImg(it),old=CS.it.find(x=>x.k===it.k);if(old){old.d=d;old.s=it.sha;old.cs=it.cs;if(byCode)old.u=1}else CS.it.push({k:it.k,n:it.n,c:it.c,cs:it.cs,d,s:it.sha,u:byCode?1:0});SPR[it.k]=d;csSave()}
 function csChanged(){try{wkRefresh()}catch(e){}if(typeof suRender==='function'&&$('#su').classList.contains('on')&&SU.step===2)suRender();else if($('#nt').classList.contains('on')&&(NT.s==='pick'||NT.s==='hpick'))ntRender(1)}
@@ -1247,9 +1253,26 @@ document.addEventListener('input',e=>{if(e.target.id==='cs-in')CS.in=e.target.va
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cs-in'){e.preventDefault();csGo()}});
 setTimeout(()=>csSync().catch(()=>{}),2500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)csSync().catch(()=>{})});
+/* ----- add_reg: read the folder and keep the saved copy up to date ----- */
+async function regList(){let arr,missing=0;
+try{const r=await fetch(`https://api.github.com/repos/${CS.repo}/contents/${REG.dir}`,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok){missing=r.status===404;throw new Error('api')}arr=await r.json()}
+catch(e){try{const r=await fetch(`${REG.dir}/list.json`,{cache:'no-store'});if(!r.ok)throw e;arr=(await r.json()).map(f=>typeof f==='string'?{name:f,type:'file'}:f)}catch(x){if(!missing)throw x;arr=[]}}
+const out=[];arr.forEach(f=>{if(f.type&&f.type!=='file')return;const m=/^(.+?)(?:_[^_]*)?\.(png|webp|gif|jpe?g)$/i.exec(f.name||'');if(!m)return;const n=m[1].replace(/[^\w \-]/g,'').trim().slice(0,12).trim(),k=`c:${n}~add_reg`;
+if(!n||REG.base.includes(n.toLowerCase())||out.some(o=>o.k.toLowerCase()===k.toLowerCase()))return;
+out.push({k,dir:REG.dir,file:f.name,sha:f.sha||f.name,url:f.download_url||`${REG.dir}/${encodeURIComponent(f.name)}`})});return out}
+let regBusy=0;
+async function regSync(age){if(regBusy||Date.now()-REG.ts<age)return;regBusy=1;try{const list=await regList(),next=[];let ch=0,fail=0;
+for(const f of list){const o=REG.it.find(x=>x.k===f.k);if(o&&o.s===f.sha){next.push(o);continue}
+try{const d=await csImg(f);next.push({k:f.k,d,s:f.sha});SPR[f.k]=d;ch=1}catch(e){fail=1;if(o)next.push(o)}}
+const gone=REG.it.filter(o=>!next.some(x=>x.k===o.k));REG.it=next;REG.ts=fail?0:Date.now();regSave();
+if(gone.length){ch=1;gone.forEach(o=>{const i=SPN.indexOf(o.k);if(i>=0)SPN.splice(i,1);if(!G)delete SPR[o.k]});const fix=o=>{if(o&&gone.some(x=>x.k===o.spr))o.spr=SPN[0]};try{SU.pl.forEach(fix);fix(NT.me)}catch(e){}}
+next.forEach(o=>{if(!SPN.includes(o.k))SPN.push(o.k)});if(ch)csChanged()}finally{regBusy=0}}
+setTimeout(()=>regSync(60000).catch(()=>{}),1200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)regSync(600000).catch(()=>{})});
+addEventListener('online',()=>regSync(0).catch(()=>{}));
 /* ----- home screen walkers (includes unlocked customs) ----- */
 function wkHTML(){/* custom sprites come first, then random base sprites up to the cap (fewer on phones) */
-const cs=shuffle(CS.it.map(x=>x.k).filter(k=>SPR[k])).slice(0,WK_MAX),rest=shuffle(SPN.filter(n=>!String(n).startsWith('c:')&&SPR[n])).slice(0,Math.max(0,WK_MAX-cs.length));
+const cs=shuffle(CS.it.map(x=>x.k).filter(k=>SPR[k])).slice(0,WK_MAX),rest=shuffle(SPN.filter(n=>SPR[n])).slice(0,Math.max(0,WK_MAX-cs.length));
 return shuffle(cs.concat(rest)).map((n,i)=>`<div class="wk ${i%2?'rv':''}" style="--d:${26+i*4}s;--dl:${-i*5}s;--sz:${38+i%3*7}px"><img alt="" src="${SPR[n]}"></div>`).join('')}
 function wkRefresh(){try{TOWN.refresh()}catch(e){}}
 /* ----- update banner ----- */
