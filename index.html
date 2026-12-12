@@ -1523,4 +1523,14 @@ new MutationObserver(ms=>{if(!document.body.classList.contains('xmas'))return;ms
 
 
 function setTheme(){let n;try{n=((+localStorage.getItem('yang_th')||0)+1)%3;localStorage.setItem('yang_th',n)}catch(e){n=((+$('#t').dataset.th||0)+1)%3}$('#t').dataset.th=n}
-</script></body></html>
+</script><style>
+#fbb{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:85;display:none;width:48px;height:48px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 5px 0 2px #1c1a6b88;transition:transform .15s}
+body:has(#hm.on,#su.on,#nt.on) #fbb{display:block}
+#fbb svg{display:block;width:100%;height:100%}
+#fbb:hover{transform:scale(1.1)}
+#fbb:active{transform:translateY(2px)}
+#fbb:focus-visible{outline:3px solid #ffd24a;outline-offset:4px}
+@media (max-width:600px){#hm,#su,#nt{padding-bottom:calc(70px + env(safe-area-inset-bottom))}}
+</style>
+<a id="fbb" href="https://www.facebook.com/share/1FE43SWuyf/" target="_blank" rel="noopener noreferrer" aria-label="Visit us on Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877f2"/><path fill="#fff" d="M13.4 23.9v-8.4h2.8l.5-3.5h-3.3V9.8c0-1 .5-1.9 2-1.9h1.5v-3s-1.400-.2-2.700-.2c-2.700 0-4.400 1.6-4.400 4.600V12H6.800v3.500h3v8.400a12 12 0 0 0 3.6 0z"/></svg></a>
+</body></html>
