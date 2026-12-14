@@ -1293,7 +1293,7 @@ if(e.k==='f'){const el=document.querySelector((e.to==='#dz'?'#dz':'#disc')+' [da
 else if(e.k==='d'){await flyBack(e.i,e.fast?200:320);if(!isL(e.i))document.querySelector('#s'+e.i+' .av em')?.animate([{transform:'scale(1.8)'},{}],{duration:300})}
 else if(e.k==='s')await shuf();else if(e.k==='dt')await dzTake(e.i,e.cs)}catch(x){}}}finally{FX.busy=0}}
 /* decorations for menu / setup / lobby screens */
-const LITE=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<500,WK_MAX=LITE?10:14;
+const LITE=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<500,WK_MAX=10;
 const PLAIN=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('plain',PLAIN);
 function juice(){const ks=['red_7','yel_3','pur_9','grn_5','shift','stack4','red_counter','grn_point','pur_link','yel_dump'];
 document.querySelectorAll('#hm .scene,#su .scene,#nt .scene').forEach(sc=>{if(sc.querySelector('.fx'))return;const f=document.createElement('div');f.className='fx';
@@ -1463,7 +1463,7 @@ setTimeout(()=>regSync(60000).catch(()=>{}),1200);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)regSync(600000).catch(()=>{})});
 addEventListener('online',()=>regSync(0).catch(()=>{}));
 /* ----- home screen walkers (includes unlocked customs) ----- */
-function wkHTML(){/* custom sprites come first, then random base sprites up to the cap (fewer on phones) */
+function wkHTML(){/* custom sprites come first, then random base sprites up to the cap of 10 */
 const cs=shuffle(CS.it.map(x=>x.k).filter(k=>k!=='Iyo'&&SPR[k])).slice(0,WK_MAX),rest=shuffle(SPN.filter(n=>n!=='Iyo'&&SPR[n])).slice(0,Math.max(0,WK_MAX-cs.length));
 return shuffle(cs.concat(rest)).map((n,i)=>`<div class="wk ${i%2?'rv':''}" style="--d:${26+i*4}s;--dl:${-i*5}s;--sz:${38+i%3*7}px"><img alt="" src="${SPR[n]}"></div>`).join('')}
 function wkRefresh(){try{TOWN.refresh()}catch(e){}}
